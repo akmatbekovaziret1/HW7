@@ -2,21 +2,43 @@ import flet as ft
 from db import main_db
 def main(page : ft.Page):
     page.theme_mode = ft.ThemeMode.DARK
+    page.title = "todolist"
+    page.padding = 30
+    page.bgcolor = ft.Colors.BLUE_GREY_900
     
     filter_type = 'all'
     
     task_list = ft.Column()
     
-    
     def load_tasks():
         task_list.controls.clear() #очистить перед добавлением
-        for task_id, task_text, completed in main_db.get_tasks(filter_type):
-            task_list.controls.append(view_tasks(
-                task_id = task_id,
-                task_text = task_text,
-                completed = completed
-            ))    
-    
+        
+        tasks = main_db.get_tasks(filter_type)
+        
+        if not tasks:
+            task_list.controls.append(
+                ft.Container(
+                    content=ft.Text(
+                        "Список задач пуст",
+                        size=18,
+                        italic=True,
+                        color=ft.Colors.GREY_500,
+                        text_align=ft.TextAlign.CENTER,
+                    ),
+                    alignment=ft.alignment.center,
+                    padding=20,
+                )
+            )
+        else:
+            for task_id, task_text, completed in tasks:
+                task_list.controls.append(
+                    view_tasks(
+                        task_id=task_id,
+                        task_text=task_text,
+                        completed=completed
+                    )
+                )
+
     def view_tasks(task_id, task_text, completed = None):  
         
         checkbox = ft.Checkbox(
@@ -60,6 +82,7 @@ def main(page : ft.Page):
             task_list.controls.append(view_tasks(task_id=task_id, task_text = task))
             
             task_input.value = None
+        load_tasks()
     
                 
     task_input = ft.TextField(label = "Введите задачу", expand = True, on_submit = add_task_db)
@@ -76,6 +99,14 @@ def main(page : ft.Page):
         main_db.delete_completed()
         load_tasks()
 
+    def thememode():
+        if page.theme_mode == ft.ThemeMode.LIGHT:
+            page.theme_mode = ft.ThemeMode.DARK
+        else:
+            page.theme_mode = ft.ThemeMode.LIGHT
+    
+    theme_button  = ft.IconButton(icon = ft.Icons.BRIGHTNESS_7, on_click = thememode)
+    
     filter_buttons = ft.Row([
         ft.ElevatedButton('Все задачи', on_click=lambda e:set_filter('all'), icon = ft.Icons.ALL_INBOX, icon_color = ft.Colors.BLACK_87),
         ft.ElevatedButton('В работе', on_click=lambda e:set_filter('uncompleted'), icon = ft.Icons.LOCK_CLOCK, bgcolor = ft.Colors.YELLOW_900 ),
@@ -84,6 +115,7 @@ def main(page : ft.Page):
         alignment = ft.MainAxisAlignment.SPACE_AROUND)
     
     page.add(
+        theme_button,
         send_task,
         filter_buttons,
         task_list
